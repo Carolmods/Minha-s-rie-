@@ -1,0 +1,63 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Minhas Séries</title>
+<meta name="claude:search" content="App para acompanhar séries, com Descobrir, Assistir, Listas, Calendário, Perfil e página de cada série. Tema escuro com amarelo.">
+<style>
+:root{color-scheme:dark;--y:#ffbf17;--c:#1b1b1b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}
+body{margin:0;background:#0a0a0a;color:#fff;font:15px/1.4 system-ui,sans-serif}body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#0a0a0a;z-index:9}
+main{max-width:480px;margin:auto;padding:14px 16px 110px}a{color:inherit;text-decoration:none}small{color:#aaa;display:block}h1{font-size:29px;margin:8px 0}h2{font-size:20px;margin:24px 0 10px;border-left:4px solid var(--y);padding-left:10px;display:flex;justify-content:space-between}h2 a{color:var(--y);font-size:14px}
+.top{margin:-14px -16px 0;padding:22px 16px;background:linear-gradient(#ffbf17,#3a2b00)}input,button{font:inherit;color:#fff;background:#111;border:1px solid #333;border-radius:99px;padding:12px 18px}input{width:100%;margin-top:12px}
+.row{display:flex;gap:12px;overflow-x:auto}.p{display:flex;align-items:flex-end;padding:9px;border-radius:10px;font-weight:700;overflow:hidden;background:linear-gradient(160deg,hsl(var(--h) 50% 40%),hsl(var(--h) 60% 12%))}
+.row .p{flex:0 0 120px;height:176px}.row.big .p{flex-basis:85%;height:200px;font-size:20px}.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{grid-template-columns:repeat(3,1fr)}.g3 .p{aspect-ratio:2/3;font-size:12px}.sq{height:120px}
+.it{display:flex;gap:12px;margin:0 0 14px;align-items:center}.it .p{flex:0 0 66px;height:96px;font-size:0}.it>a:nth-child(2){flex:1;min-width:0}.bar{height:7px;background:#3b320f;border-radius:4px;margin:5px 0}.bar i{display:block;height:100%;background:var(--y);border-radius:4px}
+.ck{width:48px;height:48px;padding:0;border:2px solid #fff;flex:none}.box{background:var(--c);border-radius:14px;padding:14px}.box b{display:block;font-size:23px}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px}.heat i{aspect-ratio:1;border-radius:2px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:450px;margin:auto;display:flex;background:#1d1d1df5;border-radius:99px;padding:6px}nav a{flex:1;text-align:center;font-size:11px;color:#aaa;padding:10px 0;border-radius:99px}nav a.on{background:var(--y);color:#000}
+</style></head><body><main id="m"></main><div style="position:fixed;bottom:84px;left:16px;right:16px;text-align:center"><button id="msg" hidden></button> <button id="un" hidden class="on" style="color:#000;background:#ffbf17">Desfazer</button></div><nav id="n"></nav><script>
+const $=i=>document.getElementById(i);let RAW=[],S=[],P={},DB,undo;
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';'),local=d=>new Date(d).toLocaleDateString('sv');
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}),store=m=>DB.transaction('s',m).objectStore('s');
+function derive(){const now=local(Date.now()),marks=[];let mins=0;
+S=RAW.map((r,i)=>{const aired=r.e.filter(e=>e[3]&&e[3]<=now),left=aired.filter(e=>!r.m[e[0]+'.'+e[1]]),rt=e=>e[4]||r.rt;
+r.e.forEach(e=>{if(r.m[e[0]+'.'+e[1]])mins+=rt(e)});const t=esc(r.t);for(const[k,d]of Object.entries(r.m))marks.push([new Date(d),t,k.split('.')]);
+const f=r.e.filter(e=>e[3]>=now).sort((a,b)=>a[3].localeCompare(b[3]))[0];
+return{i,t,y:r.y,k:r.k!='v'?r.k:left.length?'g':/ended|canceled/i.test(r.st)?'e':'d',w:r.w.slice(0,2).map(esc),o:aired.length-left.length,n:aired.length,m:left.reduce((a,e)=>a+rt(e),0),q:left.slice(0,5).map(e=>[e[0],e[1],esc(e[2])]),z:[...new Set(r.e.map(e=>e[0]))].map(a=>[a,aired.filter(e=>e[0]==a).length,aired.filter(e=>e[0]==a&&r.m[a+'.'+e[1]]).length]),f:f&&r.k!='a'?[f[3],f[0],f[1]]:0,l:Object.values(r.m).sort().pop()||r.added||'',fav:r.fav}});
+marks.sort((a,b)=>a[0]-b[0]);const day={},hr={};marks.forEach(x=>{const d=local(x[0]);day[d]=(day[d]||0)+1});
+const real=marks.filter(x=>day[local(x[0])]<=60);real.forEach(x=>hr[x[0].getHours()]=(hr[x[0].getHours()]||0)+1);
+const y=now.slice(0,4),days=Math.ceil((Date.now()-new Date(y,0,1))/864e5);
+P={eps:marks.length,h:mins/60|0,peak:Object.keys(hr).sort((a,b)=>hr[b]-hr[a])[0]??'-',avg:(real.filter(x=>local(x[0]).startsWith(y)).length/days).toFixed(1),
+hist:marks.slice(-8).reverse().map(x=>[x[0].toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),x[1],...x[2]]),
+heat:Array.from({length:112},(_,i)=>day[local(Date.now()-(111-i)*864e5)]||0)}}
+const hue=s=>`style="--h:${s.i*47%360}"`,pos=s=>`<a class="p" ${hue(s)} href="#s-${s.i}">${s.t}</a>`,row=(a,c='')=>`<div class="row ${c}">${a.map(pos).join('')}</div>`,grid=a=>`<div class="g g3">${a.map(pos).join('')}</div>`;
+const hm=m=>`${m/60|0}h ${m%60}min`,by=k=>S.filter(s=>s.k==k),rec=[...S].sort((a,b)=>b.l.localeCompare(a.l)),date=d=>d.split('-').reverse().join('/');
+const L={f:['Favoritas',()=>S.filter(s=>s.fav)],p:['Para assistir',()=>by('p')],v:['Assistidas',()=>S.filter(s=>'ged'.includes(s.k))],a:['Arquivadas',()=>by('a')],g:['Em progresso',()=>by('g')],d:['Em dia',()=>by('d')],e:['Encerradas',()=>by('e')],n:['Netflix',()=>S.filter(s=>s.w.includes('Netflix'))],alta:['Em alta',()=>S.filter(s=>s.y>=2025)],novo:['Lançamentos recentes',()=>rec.filter(s=>s.y>=2026)]};
+[1980,1990,2000,2010,2020].forEach(d=>L['d'+d]=['Anos '+d,()=>S.filter(s=>s.y>=d&&s.y<d+10)]);
+const card=k=>{const a=L[k][1]();return `<a href="#l-${k}"><div class="p sq" ${hue(a[0]||S[0])}></div><b>${L[k][0]}</b><small>${a.length} títulos</small></a>`};
+const head=(t,k)=>`<h2>${t}<a href="#l-${k}">Ver tudo</a></h2>`;
+const item=(s,x,b='')=>`<div class="it">${pos(s)}<a href="#s-${s.i}"><b>${s.t}</b>${x}</a>${b}</div>`;
+const next=s=>s.q.length?`T${s.q[0][0]} E${s.q[0][1]}`:'';
+const ck=s=>`<button class="ck" data-i="${s.i}" aria-label="Marcar ${next(s)}">✓</button>`;
+const prog=s=>`<div class="bar"><i style="width:${s.n?s.o/s.n*100:0}%"></i></div><small>${s.o}/${s.n} episódios</small>`;
+const V={
+dados:()=>`<h1>Backup</h1><p>${RAW.length} séries e ${P.eps} episódios salvos neste aparelho.</p><p><button id="exp">Exportar backup</button></p><h2>Importar</h2><input type="file" id="imp" accept=".json">`,
+descobrir:()=>`<div class="top"><b>SÉRIES</b><input id="q" placeholder="Buscar nas suas séries"></div><div id="res"></div>${head('Em alta','alta')}${row(L.alta[1]().slice(0,6),'big')}${head('Lançamentos recentes','novo')}${row(L.novo[1]().slice(0,8))}<h2>Explorar por década</h2><div class="g">${[2020,2010,2000,1990,1980].map(d=>card('d'+d)).join('')}</div>`,
+assistir:()=>`<h1>Assistir</h1><h2>Último assistido</h2>${rec.filter(s=>s.k=='g').slice(0,15).map(s=>item(s,`<small>${next(s)} · faltam ${s.n-s.o} (${hm(s.m)})</small>${prog(s)}`,ck(s))).join('')}<h2>Em breve</h2>${S.filter(s=>s.f).sort((a,b)=>a.f[0].localeCompare(b.f[0])).slice(0,4).map(s=>item(s,`<small>T${s.f[1]} E${s.f[2]} · ${date(s.f[0])}</small>`)).join('')}`,
+listas:()=>`<h1>Listas</h1><div class="g">${['p','g','d','e','a','f','v','n'].map(card).join('')}</div>`,
+calendario:()=>{let d='';return '<h1>Calendário</h1>'+S.filter(s=>s.f).sort((a,b)=>a.f[0].localeCompare(b.f[0])).slice(0,30).map(s=>{const h=s.f[0]!=d?`<h2>${date(d=s.f[0])}</h2>`:'';return h+item(s,`<small>Temporada ${s.f[1]}, episódio ${s.f[2]}</small><small>${s.w.join(', ')||'Streaming não informado'}</small>`)}).join('')},
+perfil:()=>`<h1>Perfil</h1><div class="g">${[[P.eps,'episódios no total','#ffbf17'],[(P.h/24|0)+'d '+P.h%24+'h','tempo de tela','#7fd1ff'],[P.peak+'h','horário de pico','#ff8fa3'],[P.avg,'episódios por dia em 2026','#8ee68e']].map(x=>`<div class="box"><b style="color:${x[2]}">${x[0]}</b>${x[1]}</div>`).join('')}</div><small>Pico e média ignoram dias com mais de 60 marcações.</small><h2>Progresso</h2><div class="g">${[['d','#8ee68e'],['e','#b79cff'],['g','#ffbf17'],['a','#ff7a7a']].map(([k,c])=>`<a class="box" href="#l-${k}" style="border-bottom:5px solid ${c}"><b>${by(k).length}</b>${k=='a'?'Abandonada':L[k][0]}</a>`).join('')}</div><h2>Atividade</h2><div class="box heat">${P.heat.map(n=>`<i style="background:${n?`rgba(255,191,23,${Math.min(1,.25+n/8)})`:'#2a2a2a'}"></i>`).join('')}</div><h2>Histórico</h2>${P.hist.map(x=>`<div class="box" style="margin-bottom:8px"><strong>${x[1]}</strong><small>T${x[2]} E${x[3]} · ${x[0]}</small></div>`).join('')}`};
+const detail=s=>`<a href="javascript:history.back()">← Voltar</a><div class="p" ${hue(s)} style="--h:${s.i*47%360};width:62%;aspect-ratio:2/3;margin:12px auto"></div><h1>${s.t}</h1><small>${s.y}</small>${prog(s)}<small>Faltam ${hm(s.m)}</small>${s.q.length?`<h2>Próximos episódios</h2>${s.q.map((e,j)=>`<div class="it"><a></a><a><b>T${e[0]} E${e[1]}</b><small>${e[2]}</small></a>${j?'':ck(s)}</div>`).join('')}`:''}<h2>Onde assistir</h2><p>${s.w.join(', ')||'Não informado'}</p><h2>Temporadas</h2>${s.z.map(a=>`<div class="box" style="margin-bottom:8px">Temporada ${a[0]}<small>${a[2]} de ${a[1]} vistos</small></div>`).join('')}`;
+function draw(){const h=location.hash.slice(1)||'descobrir',x=h.slice(2);$('m').innerHTML=h[1]=='-'?(h[0]=='s'?detail(S[x]):`<a href="#listas">← Listas</a><h1>${L[x][0]}</h1>${grid(L[x][1]())}`):(RAW.length?V[h]||V.descobrir:V.dados)();
+$('n').innerHTML=['descobrir','assistir','listas','calendario','perfil','dados'].map(k=>`<a href="#${k}" class="${k==h?'on':''}">${{descobrir:'Descobrir',assistir:'Assistir',listas:'Listas',calendario:'Calendário',perfil:'Perfil',dados:'Backup'}[k]}</a>`).join('')}
+onhashchange=()=>{draw();scrollTo(0,0)};
+const refresh=()=>{derive();draw()};
+const say=t=>{$('msg').textContent=t;$('msg').hidden=false};
+async function save(r){try{await req(store('readwrite').put(r));return true}catch(e){say('Não foi possível salvar. Exporte um backup.');return false}}
+onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.i){const s=S[b.dataset.i],r=RAW[b.dataset.i],x=s.q[0];if(!x)return;const k=x[0]+'.'+x[1];r.m[k]=new Date().toISOString();if(r.k=='p')r.k='v';if(await save(r)){undo=[r,k];say(`Salvo: ${r.t} T${x[0]} E${x[1]}`);$('un').hidden=false}refresh()}
+if(b.id=='un'&&undo){const[r,k]=undo;delete r.m[k];await save(r);undo=0;$('msg').hidden=b.hidden=true;refresh()}
+if(b.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'minhas-series',v:1,shows:RAW})],{type:'application/json'}));a.download=`minhas-series-${local(Date.now())}.json`;a.click()}};
+onchange=async e=>{if(e.target.id!='imp'||!e.target.files[0])return;try{const d=JSON.parse(await e.target.files[0].text());
+if(d.format!='minhas-series'||d.v!=1||!d.shows?.length||!d.shows.every(s=>Number.isInteger(s.id)&&typeof s.t=='string'&&s.m&&Array.isArray(s.e)&&Array.isArray(s.w)))throw 0;
+if(RAW.length&&!confirm(`Substituir ${RAW.length} séries pelas ${d.shows.length} do arquivo? Exporte um backup antes.`))return;
+const st=store('readwrite');st.clear();d.shows.forEach(s=>st.put(s));await new Promise((ok,no)=>{st.transaction.oncomplete=ok;st.transaction.onabort=no});RAW=d.shows;refresh();say('Biblioteca importada.')}catch(x){say('Arquivo inválido ou não foi possível salvar. Nada foi alterado.')}e.target.value=''};
+oninput=e=>{const q=e.target.value.toLowerCase();$('res').innerHTML=q?grid(S.filter(s=>s.t.toLowerCase().includes(q)).slice(0,12)):''};
+(async()=>{try{const o=indexedDB.open('minhas-series',1);o.onupgradeneeded=()=>o.result.createObjectStore('s',{keyPath:'id'});DB=await req(o);RAW=await req(store('readonly').getAll());navigator.storage?.persist?.();refresh()}catch(x){$('m').textContent='Este navegador não permitiu abrir o armazenamento. Nada foi apagado.'}})();
+</script></body></html>
